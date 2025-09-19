@@ -2,16 +2,6 @@
 # Add your Discourse forum instances here
 
 forums:
-  # Example configuration:
-  # - name: "Example Forum"
-  #   url: "https://discourse.example.com"
-  #   api_key: "your_api_key_here"  # Optional, only if authentication is required
-
-  # Add your forums below:
-  - name: "Forum 1"
-    url: "https://forum1.example.com"
-    api_key: ""
-
-  - name: "Forum 2"
-    url: "https://forum2.example.com"
-    api_key: ""
+  - name: "Aave Governance"
+    url: "https://governance.aave.com"
+    api_key: ""  # No API key needed for public read access

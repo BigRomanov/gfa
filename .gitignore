@@ -23,6 +23,8 @@ venv.bak/
 config/forums.local.yaml
 *.log
 .cache/
+data/
+*.db
 
 # Testing
 .pytest_cache/
