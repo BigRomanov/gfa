@@ -93,26 +93,6 @@ class ForumAggregator:
             print(f"Showing top {limit} posts")
         print(f"{'='*80}")
 
-        posts = []
-
-        for row in db_posts:
-            post = Post(
-                id=row['id'],
-                title=row['title'],
-                author=row['author'],
-                author_avatar=row['author_avatar'],
-                timestamp=row['timestamp'],
-                content_preview=row['content_preview'],
-                url=row['url'],
-                forum_name=row['forum_name'],
-                forum_url=row['forum_url'],
-                reply_count=row['reply_count'],
-                like_count=row['like_count']
-            )
-            posts.append(post)
-
-        return posts
-
     def show_stats(self):
         """Display database statistics."""
         stats = self.db.get_forum_stats()
@@ -181,3 +161,22 @@ class ForumAggregator:
     def get_posts_from_db(self, limit: int = 10, forum_name: Optional[str] = None, filter_type: Optional[str] = None) -> List[Post]:
         """Get posts from database with optional filtering."""
         db_posts = self.db.get_latest_posts(limit, forum_name, filter_type)
+        posts = []
+
+        for row in db_posts:
+            post = Post(
+                id=row['id'],
+                title=row['title'],
+                author=row['author'],
+                author_avatar=row['author_avatar'],
+                timestamp=row['timestamp'],
+                content_preview=row['content_preview'],
+                url=row['url'],
+                forum_name=row['forum_name'],
+                forum_url=row['forum_url'],
+                reply_count=row['reply_count'],
+                like_count=row['like_count']
+            )
+            posts.append(post)
+
+        return posts
