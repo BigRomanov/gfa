@@ -45,7 +45,37 @@ class Database:
                 )
             """)
 
-            # Posts table
+            # Check if posts table exists and if it needs migration
+            cursor.execute("""
+                SELECT sql FROM sqlite_master
+                WHERE type='table' AND name='posts'
+            """)
+            existing_table = cursor.fetchone()
+
+            if existing_table and 'acquisition_method' not in existing_table['sql']:
+                # Table exists but needs migration
+                print("Migrating database schema...")
+
+                # Add new columns if they don't exist
+                try:
+                    cursor.execute("""
+                        ALTER TABLE posts
+                        ADD COLUMN acquisition_method TEXT DEFAULT 'latest'
+                    """)
+                except sqlite3.OperationalError:
+                    pass  # Column already exists
+
+                try:
+                    cursor.execute("""
+                        ALTER TABLE posts
+                        ADD COLUMN acquisition_keyword TEXT
+                    """)
+                except sqlite3.OperationalError:
+                    pass  # Column already exists
+
+                print("Database migration completed.")
+
+            # Posts table (create if not exists)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS posts (
                     id TEXT PRIMARY KEY,
