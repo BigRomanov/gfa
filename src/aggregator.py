@@ -130,13 +130,16 @@ class ForumAggregator:
 
         print(f"{'='*60}")
 
-    def search_keywords_all_forums(self, limit_per_keyword: int = 10, save_to_db: bool = True) -> List[Post]:
+    def search_keywords_all_forums(self, keywords: Optional[List[str]] = None, limit_per_keyword: int = 10, save_to_db: bool = True) -> List[Post]:
         """Search for keywords across all forums."""
-        if not self.keywords:
-            print("No keywords configured. Please add keywords to config/forums.yaml")
+        # Use provided keywords or fall back to configured ones
+        search_keywords = keywords if keywords is not None else self.keywords
+
+        if not search_keywords:
+            print("No keywords provided or configured. Please add keywords to config/forums.yaml or use --keyword")
             return []
 
-        print(f"Searching for {len(self.keywords)} keywords across {len(self.forums)} forums...")
+        print(f"Searching for {len(search_keywords)} keywords across {len(self.forums)} forums...")
         all_posts = []
         seen_post_ids = set()
 
@@ -145,7 +148,7 @@ class ForumAggregator:
             future_to_forum = {}
             for forum in self.forums:
                 client = DiscourseClient(forum)
-                future = executor.submit(client.search_all_keywords, self.keywords, limit_per_keyword)
+                future = executor.submit(client.search_all_keywords, search_keywords, limit_per_keyword)
                 future_to_forum[future] = forum
 
             # Collect results

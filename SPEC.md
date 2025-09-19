@@ -156,6 +156,12 @@ keywords:
 # Search all forums for configured keywords
 python src/main.py --search
 
+# Search for a specific keyword (ad hoc)
+python src/main.py --search --keyword "DeFi"
+
+# Search for multiple ad hoc keywords
+python src/main.py --search --keyword "DeFi,lending,staking"
+
 # Show posts found by keyword
 python src/main.py --show --filter keyword
 
@@ -165,6 +171,12 @@ python src/main.py --show --filter keyword:governance
 # Show only latest posts (not from search)
 python src/main.py --show --filter latest
 ```
+
+### Ad Hoc Keyword Search
+- Use `--keyword` parameter with `--search` to search for specific keywords without modifying config
+- Supports comma-separated keywords for multiple searches
+- Ad hoc searches are saved to database with acquisition tracking
+- Useful for testing and one-time searches
 
 ## Future Enhancements (Out of Scope for MVP)
 - Database storage for historical data ✓ (Implemented)

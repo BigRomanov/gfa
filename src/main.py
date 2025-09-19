@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--limit', type=int, default=10, help='Number of posts to display (default: 10)')
     parser.add_argument('--forum', type=str, help='Filter posts by forum name')
     parser.add_argument('--filter', type=str, help='Filter posts by acquisition method (latest, keyword, keyword:specific)')
+    parser.add_argument('--keyword', type=str, help='Ad hoc keyword(s) to search (comma-separated for multiple)')
 
     args = parser.parse_args()
 
@@ -30,14 +31,21 @@ def main():
         args.show = True
 
     if args.search:
-        if not aggregator.keywords:
-            print("No keywords configured. Please add keywords to config/forums.yaml")
-            return
-
-        print(f"Keywords: {', '.join(aggregator.keywords)}")
+        # Determine which keywords to use
+        if args.keyword:
+            # Use ad hoc keywords from command line
+            keywords = [k.strip() for k in args.keyword.split(',')]
+            print(f"Ad hoc keywords: {', '.join(keywords)}")
+        else:
+            # Use configured keywords
+            if not aggregator.keywords:
+                print("No keywords configured. Please add keywords to config/forums.yaml or use --keyword")
+                return
+            keywords = aggregator.keywords
+            print(f"Configured keywords: {', '.join(keywords)}")
 
         # Search for keywords across all forums
-        posts = aggregator.search_keywords_all_forums(limit_per_keyword=args.limit, save_to_db=True)
+        posts = aggregator.search_keywords_all_forums(keywords=keywords, limit_per_keyword=args.limit, save_to_db=True)
 
         if args.show and posts:
             # Display search results
