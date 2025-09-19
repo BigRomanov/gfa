@@ -20,6 +20,12 @@ This is a newly initialized repository. As the project develops, this file shoul
 - Use clear, concise commit messages that describe the changes made
 - Commit after each logical unit of work is completed
 
+## Development Process
+
+- **IMPORTANT**: Before implementing any new feature, first update SPEC.md with the feature requirements and design
+- Document the feature's purpose, technical approach, and expected behavior in SPEC.md
+- Only begin implementation after the specification has been added to SPEC.md
+
 ## Testing
 
 *To be documented once testing framework is established*
