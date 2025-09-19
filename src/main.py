@@ -13,21 +13,37 @@ def main():
     """Main entry point for the forum aggregator."""
     parser = argparse.ArgumentParser(description='Discourse Forum Aggregator')
     parser.add_argument('--fetch', action='store_true', help='Fetch new posts from forums')
+    parser.add_argument('--search', action='store_true', help='Search for keywords across forums')
     parser.add_argument('--show', action='store_true', help='Show posts from database')
     parser.add_argument('--stats', action='store_true', help='Show database statistics')
     parser.add_argument('--limit', type=int, default=10, help='Number of posts to display (default: 10)')
     parser.add_argument('--forum', type=str, help='Filter posts by forum name')
+    parser.add_argument('--filter', type=str, help='Filter posts by acquisition method (latest, keyword, keyword:specific)')
 
     args = parser.parse_args()
 
     aggregator = ForumAggregator()
 
     # Default action if no flags provided
-    if not any([args.fetch, args.show, args.stats]):
+    if not any([args.fetch, args.search, args.show, args.stats]):
         args.fetch = True
         args.show = True
 
-    if args.fetch:
+    if args.search:
+        if not aggregator.keywords:
+            print("No keywords configured. Please add keywords to config/forums.yaml")
+            return
+
+        print(f"Keywords: {', '.join(aggregator.keywords)}")
+
+        # Search for keywords across all forums
+        posts = aggregator.search_keywords_all_forums(limit_per_keyword=args.limit, save_to_db=True)
+
+        if args.show and posts:
+            # Display search results
+            aggregator.display_posts(posts, limit=args.limit)
+
+    elif args.fetch:
         if not aggregator.forums:
             print("No forums configured. Please add forums to config/forums.yaml")
             return
@@ -45,12 +61,15 @@ def main():
     elif args.show:
         # Show posts from database
         print("Loading posts from database...\n")
-        posts = aggregator.get_posts_from_db(limit=args.limit, forum_name=args.forum)
+        if args.filter:
+            print(f"Filter: {args.filter}\n")
+
+        posts = aggregator.get_posts_from_db(limit=args.limit, forum_name=args.forum, filter_type=args.filter)
 
         if posts:
             aggregator.display_posts(posts, limit=args.limit)
         else:
-            print("No posts found in database. Run with --fetch to get new posts.")
+            print("No posts found in database. Run with --fetch or --search to get new posts.")
 
     if args.stats:
         aggregator.show_stats()

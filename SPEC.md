@@ -101,10 +101,78 @@ Based on the OpenAPI specification:
 - Timeout for individual API calls: 30 seconds
 - Total execution time for all forums: < 2 minutes
 
+## Keyword Search Feature
+
+### Overview
+Enable searching for posts across all configured forums using a list of keywords. Posts found via keyword search will be tracked separately from regular "latest posts" fetches.
+
+### Requirements
+
+#### Configuration
+- Global keywords list in `config/forums.yaml`
+- Keywords apply to all forums (not forum-specific at this stage)
+- Support for multiple keywords
+
+#### Search Implementation
+- Search each forum for each keyword using Discourse search API
+- Fetch up to 10 latest posts per keyword
+- Combine results from all keyword searches
+- Remove duplicates (same post found by multiple keywords)
+
+#### Data Tracking
+- Track acquisition method for each post:
+  - `latest` - Post fetched via latest posts endpoint
+  - `keyword:{keyword}` - Post found via keyword search
+- Store acquisition metadata in database
+- Enable filtering posts by acquisition method
+
+#### Database Schema Changes
+- Add `acquisition_method` field to posts table
+- Add `acquisition_keyword` field to track which keyword found the post
+- Add `keywords_searches` table to log search operations
+
+#### API Integration
+- Use Discourse `/search.json` endpoint
+- Parameters: `q={keyword}`, `order=latest`
+- Handle search-specific response format
+- Respect rate limits for search API
+
+### Configuration Format
+```yaml
+forums:
+  - name: "Forum Name"
+    url: "https://forum.example.com"
+    api_key: ""
+
+keywords:
+  - "governance"
+  - "proposal"
+  - "security"
+  - "audit"
+```
+
+### CLI Commands
+```bash
+# Search all forums for configured keywords
+python src/main.py --search
+
+# Show posts found by keyword
+python src/main.py --show --filter keyword
+
+# Show posts found by specific keyword
+python src/main.py --show --filter keyword:governance
+
+# Show only latest posts (not from search)
+python src/main.py --show --filter latest
+```
+
 ## Future Enhancements (Out of Scope for MVP)
-- Database storage for historical data
+- Database storage for historical data ✓ (Implemented)
 - Web interface for viewing aggregated posts
 - Email notifications for new posts
 - Filtering by categories/tags
-- Full-text search across forums
+- Full-text search across forums ✓ (Partially implemented via keywords)
 - RSS/Atom feed generation
+- Per-forum keyword configuration
+- Keyword aliases and variations
+- Boolean search operators (AND, OR, NOT)

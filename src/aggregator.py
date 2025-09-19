@@ -12,6 +12,7 @@ class ForumAggregator:
     def __init__(self, config_path: str = "config/forums.yaml", db_path: str = "data/forum_posts.db"):
         self.config_path = Path(config_path)
         self.forums = self._load_forums()
+        self.keywords = self._load_keywords()
         self.db = Database(db_path)
 
     def _load_forums(self) -> List[Forum]:
@@ -30,6 +31,16 @@ class ForumAggregator:
                 return forums
         except Exception as e:
             print(f"Error loading forum configuration: {e}")
+            return []
+
+    def _load_keywords(self) -> List[str]:
+        """Load keywords from YAML file."""
+        try:
+            with open(self.config_path, 'r') as f:
+                config = yaml.safe_load(f)
+                return config.get('keywords', [])
+        except Exception as e:
+            print(f"Error loading keywords: {e}")
             return []
 
     def fetch_all_posts(self, posts_per_forum: int = 10, save_to_db: bool = True) -> List[Post]:
@@ -82,9 +93,6 @@ class ForumAggregator:
             print(f"Showing top {limit} posts")
         print(f"{'='*80}")
 
-    def get_posts_from_db(self, limit: int = 10, forum_name: Optional[str] = None) -> List[Post]:
-        """Get posts from database."""
-        db_posts = self.db.get_latest_posts(limit, forum_name)
         posts = []
 
         for row in db_posts:
@@ -121,3 +129,52 @@ class ForumAggregator:
             print(f"  Time: {stats['latest_fetch']['fetched_at']}")
 
         print(f"{'='*60}")
+
+    def search_keywords_all_forums(self, limit_per_keyword: int = 10, save_to_db: bool = True) -> List[Post]:
+        """Search for keywords across all forums."""
+        if not self.keywords:
+            print("No keywords configured. Please add keywords to config/forums.yaml")
+            return []
+
+        print(f"Searching for {len(self.keywords)} keywords across {len(self.forums)} forums...")
+        all_posts = []
+        seen_post_ids = set()
+
+        with ThreadPoolExecutor(max_workers=3) as executor:
+            # Submit search tasks for each forum
+            future_to_forum = {}
+            for forum in self.forums:
+                client = DiscourseClient(forum)
+                future = executor.submit(client.search_all_keywords, self.keywords, limit_per_keyword)
+                future_to_forum[future] = forum
+
+            # Collect results
+            for future in as_completed(future_to_forum):
+                forum = future_to_forum[future]
+                try:
+                    keyword_results = future.result(timeout=120)
+
+                    for keyword, posts in keyword_results.items():
+                        unique_posts = []
+                        for post in posts:
+                            post_key = f"{forum.name}:{post.id}"
+                            if post_key not in seen_post_ids:
+                                unique_posts.append(post)
+                                seen_post_ids.add(post_key)
+
+                        if save_to_db and unique_posts:
+                            new_posts = self.db.save_posts(unique_posts, forum, acquisition_method='keyword', keyword=keyword)
+                            print(f"✓ Found {len(unique_posts)} posts for '{keyword}' in {forum.name} ({new_posts} new)")
+
+                        all_posts.extend(unique_posts)
+
+                except Exception as e:
+                    print(f"✗ Failed to search keywords in {forum.name}: {e}")
+
+        # Sort by timestamp (newest first)
+        all_posts.sort(key=lambda p: p.timestamp, reverse=True)
+        return all_posts
+
+    def get_posts_from_db(self, limit: int = 10, forum_name: Optional[str] = None, filter_type: Optional[str] = None) -> List[Post]:
+        """Get posts from database with optional filtering."""
+        db_posts = self.db.get_latest_posts(limit, forum_name, filter_type)

@@ -5,3 +5,12 @@ forums:
   - name: "Aave Governance"
     url: "https://governance.aave.com"
     api_key: ""  # No API key needed for public read access
+
+# Global keywords to search across all forums
+keywords:
+  - "governance"
+  - "proposal"
+  - "security"
+  - "audit"
+  - "risk"
+  - "voting"
