@@ -165,8 +165,11 @@ python src/main.py --search --keyword "DeFi,lending,staking"
 # Show posts found by keyword
 python src/main.py --show --filter keyword
 
-# Show posts found by specific keyword
+# Show posts found by specific keyword (using filter)
 python src/main.py --show --filter keyword:governance
+
+# Show posts for specific keyword (convenience shortcut)
+python src/main.py --show-keyword governance
 
 # Show only latest posts (not from search)
 python src/main.py --show --filter latest

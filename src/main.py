@@ -15,6 +15,7 @@ def main():
     parser.add_argument('--fetch', action='store_true', help='Fetch new posts from forums')
     parser.add_argument('--search', action='store_true', help='Search for keywords across forums')
     parser.add_argument('--show', action='store_true', help='Show posts from database')
+    parser.add_argument('--show-keyword', type=str, help='Show posts found by specific keyword (convenience shortcut)')
     parser.add_argument('--stats', action='store_true', help='Show database statistics')
     parser.add_argument('--limit', type=int, default=10, help='Number of posts to display (default: 10)')
     parser.add_argument('--forum', type=str, help='Filter posts by forum name')
@@ -24,6 +25,23 @@ def main():
     args = parser.parse_args()
 
     aggregator = ForumAggregator()
+
+    # Handle --show-keyword shortcut
+    if args.show_keyword:
+        print(f"Loading posts for keyword '{args.show_keyword}'...\n")
+        posts = aggregator.get_posts_from_db(
+            limit=args.limit,
+            forum_name=args.forum,
+            filter_type=f"keyword:{args.show_keyword}"
+        )
+
+        if posts:
+            print(f"Posts found with keyword '{args.show_keyword}':\n")
+            aggregator.display_posts(posts, limit=args.limit)
+        else:
+            print(f"No posts found for keyword '{args.show_keyword}'. Try searching first with:")
+            print(f"  python src/main.py --search --keyword '{args.show_keyword}'")
+        return
 
     # Default action if no flags provided
     if not any([args.fetch, args.search, args.show, args.stats]):
